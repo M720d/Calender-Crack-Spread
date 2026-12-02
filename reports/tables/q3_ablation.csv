@@ -1,0 +1,4 @@
+model,RMSE with cal spread,RMSE without,DM stat,DM p-value
+Linear,5.593,5.109,2.354,0.024
+Neural net,5.101,4.881,1.251,0.218
+RBF net,4.692,4.687,0.348,0.73

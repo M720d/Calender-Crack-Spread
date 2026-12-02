@@ -44,3 +44,21 @@ EIA futures stop at 2024-04-05, so the out-of-sample test window is 2021 → 202
 - [ ] `src/models/hedge.py` (Q1), `carry.py` (Q2), `forecast.py` (Q3)
 - [ ] Dashboard (Streamlit live demo)
 - [ ] Rerun `build_all` daily until the demo to keep the live curve history growing
+
+## Q3 · Forecasting the crack (Millicent)
+Does the CL calendar spread improve out-of-sample forecasts of the next-month 3:2:1 crack change vs a random walk?
+```bash
+.venv/bin/python -m src.models.run_q3     # monthly dataset -> baselines -> neural net -> RBF net -> robustness -> figures (~1.5 min)
+```
+| Step | Code | Output |
+|---|---|---|
+| Monthly features + target | `src/features/monthly.py` | `data/processed/monthly_forecast.parquet`, `monthly_live.parquet` |
+| Random walk, mean, linear | `src/models/forecast.py` | `data/processed/results/q3_baseline_*` |
+| Neural network (tuned 2018-2020) | `src/models/nn_forecast.py` | `results/q3_nn_*`, `q3_live_forecast.csv` |
+| RBF network | `src/models/rbf_forecast.py` | `results/q3_rbf_*` |
+| Robustness (alt target, extra features) | `src/models/robustness.py` | `results/q3_robustness.csv` |
+| Live-demo forecast function | `src/models/q3_live.py` | used by the dashboard |
+| Report figures and tables | `src/reports/q3_figures.py` | `reports/figures/q3_fig*.png`, `reports/tables/q3_*` |
+
+Result: no model significantly beats the random walk out of sample (39 test months, Jan 2021 - Mar 2024); adding the calendar spread does not improve accuracy.
+
