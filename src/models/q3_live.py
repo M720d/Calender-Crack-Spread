@@ -24,6 +24,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
+from src.models.hedge import LEGS, physical_weights
 from src.models.forecast import FEATURE_SETS, TARGET, ExpandingMean, RandomWalk, load, make_linear
 from src.models.nn_forecast import SeedEnsemble
 from src.models.rbf_forecast import RBFEnsemble
@@ -42,14 +43,28 @@ def _make(model: str, hidden: tuple, alpha: float):
 
 
 def forecast_for(valuation_date: str, model: str = "nn", use_cal_spread: bool = True,
-                 hidden: tuple = (16, 8), alpha: float = 1e-3) -> dict:
+                 hidden: tuple = (16, 8), alpha: float = 1e-3, ratio: str = "3:2:1") -> dict:
     feats = FEATURE_SETS["all" if use_cal_spread else "no_cal"]
     df = load()
     live = pd.read_parquet(PROCESSED / "monthly_live.parquet")
     vdate = pd.Timestamp(valuation_date)
+    if ratio != "3:2:1":
+        # Keep the published evaluation fixed. Rebuild the level and target for the
+        # interactive, alternative-yield forecast on exactly the same complete months.
+        weights = physical_weights(ratio)
+        legs = pd.read_parquet(PROCESSED / "legs_daily.parquet")
+        levels = legs[[f"{p}_held" for p in LEGS]].set_axis(LEGS, axis=1) @ weights
+        moves = legs[[f"d_{p}_held" for p in LEGS]].set_axis(LEGS, axis=1) @ weights
+        monthly = moves.groupby(moves.index.to_period("M")).sum(min_count=1)
+        df["crack_level"] = levels.reindex(df.index)
+        df[TARGET] = monthly.reindex(df.index.to_period("M") + 1).to_numpy()
+        state = pd.read_parquet(PROCESSED / "live_state.parquet").iloc[0]
+        live["crack_level"] = sum(weights[p] * state[f"{p}_held"] for p in LEGS)
     last_known = df.index.max()
 
-    if vdate > last_known + pd.Timedelta(days=45):                 # live: beyond the data
+    if last_known < vdate < live.index[0]:
+        raise ValueError("Choose a completed historical feature month or the archived valuation date.")
+    if vdate >= live.index[0]:
         train, x, mode = df, live[feats].to_numpy(), "live"
         actual, row_date = np.nan, live.index[0]
     else:                                                           # historical: refit on the past only

@@ -2,7 +2,34 @@
 
 FRE-GY 6921 term project: a term-structure-aware hedge for a U.S. independent refiner. The refiner locks in its 3:2:1 crack for Jan–Jun 2027 production with NYMEX CL, RB and HO futures; the valuation date is late Nov 2026. See the proposal: [reports/Revised_Term_Group_Project_Proposal_v2.pdf](reports/Revised_Term_Group_Project_Proposal_v2.pdf).
 
-**Phase: data layer done** (ingest → contract calendar → processed + stitched panels → live curve → QA). Models (Q1–Q3) → dashboard come next.
+## Final group submission
+
+[Group report (PDF)](reports/final/Refinery-Margin-Hedging.pdf) · [LaTeX source](reports/final/Refinery-Margin-Hedging.tex) · [18-slide PowerPoint with speaker and reader notes](reports/final/Refinery-Margin-Hedging.pptx) · [Illustrated reader notes (PDF)](reports/final/Presentation-Reader-Notes.pdf) · [Fair-value workbook](reports/final/Refinery-Fair-Value.xlsx) · [Recorded dashboard walkthrough](reports/final/Dashboard-Walkthrough.mp4)
+
+The fixed 3:2:1 portfolio reduced physical-margin variance by 40.6% over 810 test sessions. Static OLS achieved 39.9%. The November 23, 2026 production strip averaged $41.30/bbl across 18.1 million scheduled barrels. These are historical hedge results and dated futures marks.
+
+### Run the offline demo
+
+From the repository root, install the dependencies and start the dashboard. All five pages use committed data.
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+streamlit run dashboard/app.py
+```
+
+Use **Hedging lab** to change the refinery yields, throughput, production horizon, estimation period or sizing method. **Term structure and carry** compares dated contracts with a stack-and-roll scenario. **Forecasting** reproduces the 3:2:1 holdout comparison and refits an illustrative forecast for the selected date and yield ratio.
+
+### Reproduce the report
+
+```bash
+python -m src.reports.hedge_carry
+python -m src.reports.forecast_exhibit
+python -m unittest discover -s tests
+```
+
+The first command writes signed tickets, train/test risk, roll observations, strip scenarios and January–June margin stresses to [results/hedge_carry](results/hedge_carry/). Positive tickets buy contracts. The second checks the saved forecast errors and draws the report figure. To compile the paper, run `tectonic Refinery-Margin-Hedging.tex` in `reports/final/` with its `figures/` directory alongside it. The Q3 section below documents model refitting. Keep the committed inputs for the published report; an upstream refresh can change the inputs.
 
 ## Build the data
 ```bash
@@ -10,7 +37,7 @@ uv venv .venv && uv pip install --python .venv/bin/python -r requirements.txt
 .venv/bin/python -m src.build_all                 # download everything + rebuild all files
 .venv/bin/python -m src.build_all --skip-ingest   # rebuild from data already on disk
 ```
-No API keys are needed. Run it daily after 2:30 pm ET to keep the live curve history growing.
+No API keys are needed. The upstream rebuild requires network access. The offline demo reads the archived panels directly.
 EIA futures stop at 2024-04-05, so the out-of-sample test window is 2021 → 2024-04.
 
 ## Data files
@@ -36,15 +63,6 @@ EIA futures stop at 2024-04-05, so the out-of-sample test window is 2021 → 202
 4. [docs/04_dashboard_plan.md](docs/04_dashboard_plan.md): interactive live demo
 5. [config/data_sources.yaml](config/data_sources.yaml): series catalogue, splits, course settings
 
-## Next steps
-- [x] Ingest scripts (EIA, FRED, Yahoo Finance); all series IDs verified
-- [x] Contract calendar (2006–2029), checked against EIA label switches
-- [x] Processed panels: prices, same-contract legs, stitched crack + calendar, live curve, QA
-- [x] Proposal v2: data sources, neural network, Section 7 as data-integration status
-- [ ] `src/models/hedge.py` (Q1), `carry.py` (Q2), `forecast.py` (Q3)
-- [ ] Dashboard (Streamlit live demo)
-- [ ] Rerun `build_all` daily until the demo to keep the live curve history growing
-
 ## Q3 · Forecasting the crack (Millicent)
 Does the CL calendar spread improve out-of-sample forecasts of the next-month 3:2:1 crack change vs a random walk?
 ```bash
@@ -53,7 +71,7 @@ Does the CL calendar spread improve out-of-sample forecasts of the next-month 3:
 | Step | Code | Output |
 |---|---|---|
 | Monthly features + target | `src/features/monthly.py` | `data/processed/monthly_forecast.parquet`, `monthly_live.parquet` |
-| Random walk, mean, linear | `src/models/forecast.py` | `data/processed/results/q3_baseline_*` |
+| Random walk, mean, linear | `src/models/forecast.py` | `results/q3/q3_baseline_*` |
 | Neural network (tuned 2018-2020) | `src/models/nn_forecast.py` | `results/q3_nn_*`, `q3_live_forecast.csv` |
 | RBF network | `src/models/rbf_forecast.py` | `results/q3_rbf_*` |
 | Robustness (alt target, extra features) | `src/models/robustness.py` | `results/q3_robustness.csv` |

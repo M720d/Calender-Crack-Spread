@@ -1,0 +1,262 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=0.9in,top=.8in,bottom=.8in,headheight=15pt]{geometry}
+\usepackage{amsmath,booktabs,graphicx,xcolor,array,tabularx,fancyhdr,hyperref}
+\definecolor{violet}{HTML}{57068C}
+\hypersetup{colorlinks=true,urlcolor=violet,linkcolor=violet,pdftitle={Refinery margin hedging with calendar and crack spreads},pdfauthor={Aditya Shah, Dev Salvi, Ajitesh Das and Millicent Qochiwa}}
+\pagestyle{fancy}\fancyhf{}\lhead{\small\sffamily NYU Tandon School of Engineering}\rhead{\small\sffamily FRE-GY 6921}\rfoot{\small\sffamily\thepage}
+\setlength{\parindent}{0pt}\setlength{\parskip}{6pt}\setlength{\tabcolsep}{7pt}\renewcommand{\arraystretch}{1.22}
+\newcommand{\sect}[1]{\section*{\color{violet}#1}}
+\newcommand{\capline}[1]{\par\smallskip{\small\sffamily\bfseries #1}\par\nobreak}
+\newcommand{\note}[1]{{\small\itshape #1}\par}
+\newcommand{\usd}{\$/bbl}
+\begin{document}
+{\small\sffamily FRE-GY 6921 \quad Commodities: Markets and Derivatives \hfill December 7, 2026}\par
+\vspace{.18in}
+{\Huge\bfseries Refinery margin hedging with\\[3pt] calendar and crack spreads\par}
+\vspace{.09in}
+{\large A six-month futures hedge for a U.S. independent refiner}\par
+\vspace{.12in}
+Aditya Shah (as22008) \quad Dev Salvi (ds8259)\\
+Ajitesh Das (ad7834) \quad Millicent Qochiwa (mq2261)\par
+\vspace{.08in}{\color{violet}\hrule height 1.4pt}
+\sect{The production decision}
+A refiner expects to process 100,000 barrels of WTI-linked crude per day from January through June 2027. Its risk is that gasoline and distillate prices fall relative to its feedstock cost before those barrels are processed. Our question is whether the shape of the crude futures curve helps choose a better hedge for that risk.
+
+The production benchmark yields two barrels of gasoline and one barrel of distillate per three barrels of crude. One 3:2:1 hedge therefore buys three WTI contracts and sells two RBOB gasoline contracts and one NY Harbor ULSD contract of the same delivery month. With product quotes in dollars per gallon and crude in dollars per barrel, the gross futures margin per barrel of input is
+\[
+ C_t=\tfrac{2}{3}(42\,RB_t)+\tfrac{1}{3}(42\,HO_t)-CL_t .
+\]
+The factor 42 converts gallons to barrels. The physical proxy uses New York Harbor conventional gasoline and ULSD spot prices and Cushing WTI spot. Differences in grade, location, and timing leave basis risk even when futures volumes match expected output.
+
+\textbf{Decision.} For this refiner we favor the fixed 3:2:1 hedge in production-month contracts. It reduced daily physical-margin variance by 40.6\% over 810 holdout sessions. Static minimum-variance sizing achieved 39.9\%. The 0.7 percentage-point gap is small, and the simpler hedge maps directly to the assumed product yields.
+
+The calendar spread still matters for execution. On November 23, 2026, January WTI stood \$3.33/bbl above April WTI. Historical rolls show that a favorable crude differential can coexist with adverse product-leg differentials. The forecasting tests give us little reason to time a roll or resize the hedge on the slope alone. Across 39 test months, no model achieved a statistically significant reduction in squared forecast error versus a zero-change forecast.
+
+\newpage
+\sect{From three prices to one refinery margin}
+The refinery makes two commercial commitments on different dates. It plans to buy crude as feedstock and to sell products when production is available. Even a correct view of the direction of crude prices would leave the relative prices of gasoline and distillate unresolved. The six-month plan therefore starts with a production schedule, a yield assumption, and three sets of dated prices. Each month has its own exposure: a March gasoline sale and an April gasoline sale can command quite different prices on the same valuation date.
+
+\textbf{Work one barrel through the January quotes.} At the archived closes, gasoline is worth \$100.39 per product barrel and ULSD is worth \$152.89. Two-thirds of a barrel of gasoline contributes about \$66.93 per input barrel. One-third of a barrel of distillate contributes \$50.96. The combined product value is about \$117.89. Subtracting the January crude price of \$80.07 leaves the \$37.82/bbl crack shown in Table 4. Distillate accounts for roughly 43\% of the product value even though it is only a third of physical output. A single product price is therefore a poor substitute for the basket in this example.
+
+\textbf{What the futures positions do.} Suppose both product prices fall by \$1 per barrel with crude unchanged. Each barrel of input loses \$1 in product revenue under the assumed yields. A refinery short two gasoline contracts and one distillate contract earns an offsetting \$3,000 across the 3,000-barrel package when those futures move by the same amount. If crude instead rises by \$1 and both products stay flat, the refinery pays an extra \$3,000 for the feedstock. Its three long crude contracts gain \$3,000. These examples assume matched physical and futures price changes. Local spot differentials are a separate exposure that we measure in the backtest and stress on the January ticket.
+
+\textbf{Why there are three empirical questions.} For hedge sizing, we observe daily changes in physical and futures prices and ask how much variance an offsetting position removes. For execution, we observe several maturities on the same date and calculate the price difference between a contract being closed and its replacement. For timing, we use today's inputs to forecast a change that will only be known next month. A curve can say a great deal about the prices available for execution today while having little predictive power for tomorrow's refining margin. We evaluate each claim on its own observations and unit of measurement.
+
+\newpage
+\sect{1. Building a margin that can be hedged}
+The historical panel contains 4,332 trading sessions from January 3, 2007, through April 5, 2024. EIA published daily NYMEX settlements for the first four maturities of CL, RB and HO over this period. The three-month Treasury rate comes from FRED. For the production exercise, we use the November 23, 2026 archive of individual Yahoo Finance contract closes. The interval between those samples has no continuous historical test coverage.
+
+\textbf{A common delivery month.} On each date we identify the delivery month held across all three legs. Five business days before the crude contract expires, the portfolio closes all three positions and opens the following month. Crude and products expire on different days, so the same delivery month can occupy different EIA nearby columns. The panel explicitly maps each contract to its column. Daily changes follow the contract carried into the session, including on the day it closes.
+
+\capline{Table 1. Effect of contract switching on the measured futures crack (USD/bbl)}
+\begin{tabularx}{\linewidth}{Xrr}\toprule
+Measurement & Nearby-column series & Same-contract series\\\midrule
+Mean absolute move on 414 EIA switch days & 1.500 & 0.705\\
+Standard deviation of all daily moves & 1.728 & 0.940\\\bottomrule
+\end{tabularx}
+\note{Source: project data-health audit. On ordinary days the mean absolute same-contract move was 0.661.}
+
+\textbf{Matching physical exposure.} The spot margin is differenced after alignment to the futures calendar. The hedge sample requires valid spot values on both ends of a move and complete futures legs. This leaves 3,384 estimation sessions through December 2020 and 810 test sessions from January 2021 through April 5, 2024. Short futures-panel gaps of up to three sessions are forward-filled and flagged. We do not impute the physical margin in this regression.
+
+\textbf{Three quantities enter different decisions.} The spot crack measures the refiner's exposure. A delivery-month futures crack prices a production hedge at a point in time. Summed same-contract futures changes measure variation on a rolling futures position. The monthly forecast uses the held crack as a level predictor and the following month's sum of same-contract changes as its target. Treating a switch between contracts as a daily return would inflate the volatility of that target.
+
+\textbf{Scope.} The physical proxy omits refinery-specific yields, local transport, operating costs and outages. The 2013 transition from heating oil to ULSD also affects comparability across the training period. All hedge comparisons use dollar changes, allowing the April 2020 negative oil-price episode to remain in the estimation sample.
+
+\newpage
+\sect{2. How much risk does the hedge remove?}
+Let $\Delta S$ be the daily change in the physical margin. Let $\Delta F$ contain same-contract WTI, RBOB and ULSD changes in USD/bbl, in that order. We estimate $\Delta S=\alpha+\beta^{\top}\Delta F+\varepsilon$ on the training period. The offsetting futures position is $-\beta$, and the hedged margin change is $\Delta S-\beta^{\top}\Delta F$. We measure effectiveness as $1-\mathrm{Var}(\Delta S-\beta^{\top}\Delta F)/\mathrm{Var}(\Delta S)$, following the variance criterion of Ederington (1979).
+
+\capline{Table 2. Hedge performance on daily physical-margin changes}
+\begin{tabularx}{\linewidth}{Xrrrr}\toprule
+& Train & Test & Test variance & Test SD\\
+Strategy & HE (\%) & HE (\%) & (USD/bbl)$^2$ & USD/bbl\\\midrule
+Unhedged & 0.0 & 0.0 & 4.704 & 2.169\\
+Fixed 3:2:1 & 22.6 & 40.6 & 2.794 & 1.671\\
+Static OLS & 23.1 & 39.9 & 2.825 & 1.681\\
+OLS with calendar position & 23.2 & 39.2 & 2.858 & 1.691\\
+Rolling 250-session OLS & 17.0 & 39.7 & 2.838 & 1.685\\\bottomrule
+\end{tabularx}
+\note{HE is hedge effectiveness. All test rows use the same 810 sessions. Rolling OLS uses only earlier sessions and has 3,134 usable training residuals after its warm-up.}
+
+Static OLS calls for buying 1.126 barrels of WTI futures and selling 0.746 barrels of gasoline and 0.312 barrels of distillate futures per barrel processed. The fixed quantities are 1, 0.667 and 0.333. OLS improves training fit by construction. In the test period its daily residual standard deviation exceeds the fixed hedge's by one cent per barrel. The holdout provides little evidence of a gain from replacing the three fixed quantities with estimated ones.
+
+The fourth-factor specification allows an offsetting position in the change in the held near-minus-next WTI spread. Its estimated physical exposure to this spread is $-0.365$, on top of the three outright coefficients. It gives the best static training fit and the weakest test result among the hedged policies. A daily refit on the previous 250 complete sessions also falls slightly behind the fixed hedge.
+
+\textbf{Stress-period sensitivity.} Removing April 20--22, 2020 from the static OLS estimation changes the test variance reduction from 39.94\% to 40.41\%. The fixed benchmark remains at 40.61\%. Across these specifications the large gain comes from taking the offsetting positions. The remaining basis volatility is about \$1.67/bbl per session, an important distinction from a guaranteed processing margin.
+
+\newpage
+\sect{Hedge performance through the test period}
+The pooled result answers how much risk the hedge removed across all 810 holdout sessions. A manager planning for an individual production month also needs to know how the remaining exposure varied. We split the same out-of-sample daily changes by calendar year and recalculate variance within each block. The static weights remain those estimated through December 2020. Each row therefore measures a change in the market environment while keeping the hedge specification fixed.
+
+\capline{Exhibit A. Risk by year within the original holdout}
+\begin{tabularx}{\linewidth}{Xrrrrr}\toprule
+Period & Sessions & Unhedged SD & Fixed SD & Fixed HE & Static OLS HE\\\midrule
+2021 & 251 & 0.82 & 0.51 & 61.3\% & 59.5\%\\
+2022 & 247 & 3.31 & 2.59 & 38.9\% & 38.2\%\\
+2023 & 246 & 1.85 & 1.42 & 41.3\% & 40.6\%\\
+2024 through Apr 5 & 66 & 1.19 & 0.87 & 46.0\% & 48.7\%\\\bottomrule
+\end{tabularx}
+\note{SD is the sample standard deviation of daily physical-margin changes, in USD/bbl. Each HE uses that row's unhedged variance. Derived from the daily residuals returned by the project's hedge backtest.}
+
+In 2021 the fixed hedge lowered daily volatility from \$0.82 to \$0.51/bbl. In 2022, even after a 38.9\% reduction in variance, the fixed hedge retained \$2.59/bbl of daily volatility. The residual in that year was more than three times the unhedged daily volatility observed in 2021. A hedge can remove a sizable fraction of risk and still leave a larger absolute exposure during a volatile year. This is why both the percentage reduction and the dollar standard deviation belong on the risk manager's report.
+
+The fixed hedge led static OLS in the first three calendar years. Static OLS led over the final 66 sessions. The last block ends on April 5, so its ranking has fewer observations behind it. The pooled variance is calculated on all daily changes together. It cannot be reconstructed by taking the simple average of the four annual percentages, because the blocks differ in length, their average daily changes and the amount of unhedged variation.
+
+\textbf{How to read the headline.} The pooled fixed-hedge variance falls from 4.704 to 2.794 in squared dollar-per-barrel units. Taking square roots gives a standard deviation of 2.169 before hedging and 1.671 afterward, a reduction of about 23\% in daily volatility. The 40.6\% figure describes the reduction in \emph{variance}. Neither percentage measures the fraction of gross refinery income that is guaranteed. The comparison also omits trading costs and margin funding, both relevant when judging the small differences between hedge specifications.
+
+\newpage
+\sect{3. What the WTI curve tells the refiner}
+For two positive WTI futures prices $F_1,F_2$, separated by $d$ actual expiry days, cost of carry gives an annualized net convenience yield $y-u=r-\log(F_2/F_1)/(d/365)$. The three-month Treasury rate $r$ proxies financing cost. This is the implied value of holding available crude net of storage expense under the carry model (Working, 1949). The curve alone cannot separately identify storage cost and gross convenience yield.
+
+On November 23, January WTI was \$80.07/bbl and April WTI was \$76.74/bbl. At a Treasury rate of 4.34\%, this implies 21.38\% annualized net convenience yield. January to June gives 21.00\% over a 150-day expiry gap. Historically the median first-to-fourth implied yield was 8.39\% on backwardated days and $-7.45\%$ on the remaining days. The log calculation is undefined for the nonpositive front price in April 2020.
+
+\capline{Table 3. Average signed roll differentials (USD/bbl per monthly roll)}
+\begin{tabularx}{\linewidth}{Xrrr}\toprule
+WTI regime at roll & Rolls & Long WTI leg & Full fixed hedge\\\midrule
+2007--2024, backwardation & 78 & $+0.46$ & $-0.54$\\
+2007--2024, contango or flat & 129 & $-0.84$ & $-0.74$\\\addlinespace
+Test period, backwardation & 32 & $+0.66$ & $-1.37$\\
+Test period, contango or flat & 7 & $-0.17$ & $-0.25$\\\bottomrule
+\end{tabularx}
+\note{Regime uses the sign of C1 minus C4. Each leg uses its actual outgoing and incoming contracts at the same close. Positive values improve the price basis for the stated position.}
+
+For long crude the signed differential is old price minus new price. For a short product the sign reverses. The full hedge combines the three with weights $+1,-2/3,-1/3$. Over the 78 backwardated rolls the average crude benefit was \$0.46/bbl, but product differentials more than offset it. A roll differential compares entry bases. A simultaneous close and reopen does not itself pay the quoted spread as cash profit. Realized futures P\&L follows subsequent and prior same-contract price changes.
+
+\textbf{Strip versus stack.} A refiner can book each production month's own contracts or start all volumes in January and roll later deliveries. As a stress illustration, assume each future full-hedge roll repeats the historical backwardation mean of $-\$0.536$/bbl. Applying zero through five rolls to the six monthly volumes puts the stacked gross margin \$87.4 million below the quoted strip in aggregate. The contango mean ($-\$0.736$/bbl) gives \$96.4 million below. Both comparisons incorporate the quoted difference between January and each deferred crack. The actual future differential can differ materially from either assumption.
+
+\newpage
+\sect{What drives the strip versus roll comparison?}
+It is possible to attribute the six-month scenario difference to two decisions. First, the stack starts every delivery at January's \$37.82/bbl crack, even where a later contract already quotes a higher gross margin. Second, the refinery must move the stacked position forward once for February production, twice for March, and so on. The first difference is observable on November 23. The second depends on prices the refinery will face on future roll dates.
+
+Let $V_m$ be scheduled input barrels, $C_m$ the quoted futures crack for maturity $m$, $k_m$ its number of rolls from January, and $g$ an assumed signed whole-hedge differential per roll. The scenario value of the stack relative to the strip is
+\[
+\underbrace{\sum_m V_m(C_{\mathrm{Jan}}-C_m)}_{\text{difference in starting cracks}}
+\quad+\quad
+\underbrace{g\sum_m V_m k_m}_{\text{assumed differentials on future rolls}}.
+\]
+Across the six months there are 18.1 million physical barrels and 45.4 million barrel-rolls. A barrel scheduled for June counts five times in the second total. This distinction matters when converting a differential quoted per barrel \emph{per roll} to a six-month dollar amount.
+
+\capline{Exhibit B. Stack minus strip across scheduled production (USD millions)}
+\begin{tabularx}{\linewidth}{Xrrr}\toprule
+Assumption for every roll & Starting cracks & Roll component & Combined\\\midrule
+Zero differential & $-63.02$ & 0.00 & $-63.02$\\
+Backwardation mean ($-0.5363$/bbl) & $-63.02$ & $-24.35$ & $-87.37$\\
+Contango or flat mean ($-0.7358$/bbl) & $-63.02$ & $-33.41$ & $-96.43$\\\bottomrule
+\end{tabularx}
+\note{The two historical assumptions use all 207 monthly rolls. Dollar figures use unrounded differentials and prices.}
+
+The \$63.02 million starting gap accounts for most of the difference in both stress cases. Calling the entire \$87.37 million a roll cost would attribute an already visible difference between delivery-month cracks to transactions still in the future. For June alone, five rolls at the backwardation mean turn the January starting crack into about \$35.14/bbl. Against June's dated \$43.74 crack, that is about \$8.60/bbl, or \$25.80 million on three million June barrels.
+
+Under this constant-gap calculation the stack would need a \emph{positive} whole-hedge differential of about \$1.39/bbl at every roll to erase the starting gap. Historical single-roll differentials varied substantially: their standard deviations were \$2.32/bbl in backwardation and \$2.02/bbl in contango or flat markets. The break-even value is an execution threshold for this strip. Estimating the probability of meeting it would require a joint model of future crude and product curves.
+
+\newpage
+\sect{4. Pricing and sizing January--June production}
+At full utilization the refinery processes 18.1 million barrels in the first half of 2027. The six delivery-month cracks average \$41.30/bbl when weighted by calendar-day throughput. Each NYMEX contract represents 1,000 barrels of crude or 42,000 gallons of product. The fixed ticket scales the physical yield by monthly barrels and rounds each leg to the nearest whole contract.
+
+\capline{Table 4. November 23 marks and proposed fixed futures positions}
+\begin{tabularx}{\linewidth}{Xrrrrrrr}\toprule
+2027 & WTI & Gasoline & ULSD & Crack & Buy CL & Sell RB & Sell HO\\\midrule
+Jan &80.07&100.39&152.89&37.82&3,100&2,067&1,033\\
+Feb &78.96&100.39&150.97&38.29&2,800&1,867&933\\
+Mar &77.82&101.07&148.07&38.92&3,100&2,067&1,033\\
+Apr &76.74&109.70&144.45&44.54&3,000&2,000&1,000\\
+May &75.67&109.50&141.19&44.39&3,100&2,067&1,033\\
+Jun &74.77&108.64&138.24&43.74&3,000&2,000&1,000\\\bottomrule
+\end{tabularx}
+\note{All prices are USD/bbl, including the product quotes. Contracts are unsigned counts under the indicated trade directions. Source: archived Yahoo Finance closes.}
+
+April's gross crack is \$5.62/bbl above March's. Gasoline gains \$8.63/bbl across those contracts while WTI and ULSD both fall. Booking only January leaves the refinery exposed to changes in this part of the product curve. The alternative static OLS ticket for January buys 3,490 CL and sells 2,312 RB and 968 HO. These positions address a historical covariance objective and can leave the refiner over- or under-covered against its physical output.
+
+\capline{Table 5. January margin stress, change per barrel and per production month}
+\begin{tabularx}{\linewidth}{Xrrr}\toprule
+Assumed move & Unhedged & Fixed 3:2:1 & Static OLS\\\midrule
+Products fall \$10/bbl & $-10.00$ & 0.00 & $+0.58$\\
+Products rise \$10/bbl & $+10.00$ & 0.00 & $-0.58$\\
+Products fall \$10, plus \$2 spot-only loss & $-12.00$ & $-2.00$ & $-1.42$\\\addlinespace
+Last case, January total (USD millions) & $-37.20$ & $-6.20$ & $-4.39$\\\bottomrule
+\end{tabularx}
+\note{WTI is unchanged. Spot and futures products move together except for the specified physical-margin shortfall. Totals use 3.1 million barrels and unrounded hedge ratios.}
+
+When the fixed hedge offsets a parallel product move, a local basis loss still passes through dollar for dollar. Contract rounding, outages, different realized yields, bid--ask costs, and financing of daily variation margin can all change the cash result. The strip is a reference gross margin before those costs.
+
+\newpage
+\sect{From quoted cracks to executable tickets}
+The March-to-April step illustrates why the refinery needs three forward curves. Gasoline rises by about \$8.63 per product barrel, which adds \$5.75 per input barrel after applying the two-thirds weight. ULSD falls by \$3.62, subtracting \$1.21 after its one-third weight. WTI falls by \$1.08, adding another \$1.08 because crude is an input cost. Those three contributions explain the \$5.62 increase in the gross crack. The market quotes all three changes on the same day. They describe the difference between delivery months, rather than a realized move from March into April.
+
+\textbf{Start with barrels, then round.} January's 31 operating days at 100,000 bbl/day give 3.1 million scheduled barrels. Dividing by 1,000 yields 3,100 long crude contracts. The implied gasoline sale of 2,066.67 contracts rounds to 2,067 and the distillate sale of 1,033.33 rounds to 1,033. The rounding shifts approximately 333 barrels from distillate coverage into gasoline coverage. Although total hedged product barrels still equal total crude input here, a small mix mismatch remains. February has the same yield and a different contract count simply because it has 28 production days.
+
+\textbf{A throughput revision.} Suppose a maintenance schedule reduces January throughput to 80,000 bbl/day before hedge entry. January input is now 2.48 million barrels. The fixed ticket becomes 2,480 long CL, 1,653 short RB and 827 short HO. If the original ticket has already been placed, bringing it back to these volumes would require selling 620 CL and buying back 414 RB and 206 HO. The price of adjusting an existing hedge would depend on the market at that time. This example changes quantities only and makes no assumption about that price.
+
+A local basis loss of \$2/bbl on the revised volume costs \$4.96 million, compared with \$6.20 million at full throughput. That calculation holds the grade and location discount fixed. An outage that also changes the product slate would require updating both throughput and yields. The dashboard allows the group to demonstrate those choices separately. A reduction in planned crude runs changes all three quantities, whereas a different gasoline-to-distillate yield changes how the product hedges are divided.
+
+\textbf{What belongs on the execution sheet.} Alongside each ticket, record the price observation date, delivery month, trade direction, number of contracts and assumed refinery throughput. The monthly production figures explain why a manager might change a trade even when the forward curves have barely moved. Conversely, a large change in the crack can affect collateral needs while leaving planned physical volumes unchanged. This distinction is especially important when comparing exchange variation margin with the refinery's later cash receipts from product sales.
+
+\newpage
+\sect{5. Does the calendar spread forecast the crack?}
+We forecast the following month's sum of daily same-contract crack changes. The inputs are the held futures crack level, WTI C1 minus C4, and eleven calendar-month indicators. Of 208 observation months, 167 have training targets through 2020 and 39 have complete test targets from January 2021 through March 2024. The last two rows lack complete future targets.
+
+We compare a zero-change random walk and an expanding historical mean with linear regression, a feed-forward neural network and a Gaussian radial basis function (RBF) network. Hyperparameter selection uses 2018--2020 validation targets, with estimation through 2017. The full-feature feed-forward network has hidden layers of 16 and 8 units, early stopping and an L2 penalty of 0.001. The RBF fit uses five centers, a width multiplier of 0.5 and ridge penalty 10. Each network averages ten seeds. Each test year begins with a refit using only previously completed target months.
+
+\capline{Table 6. One-month forecasts, 39 months out of sample}
+\begin{tabularx}{\linewidth}{Xrrrrr}\toprule
+Model & RMSE & MAE & Sign correct & $p$ vs. RW & RMSE w/o slope\\\midrule
+Random walk &4.82&3.50&---&---&---\\
+Expanding mean &4.66&3.37&66.7\%&.130&---\\
+Linear regression &5.59&3.95&51.3\%&.029&5.11\\
+Feed-forward network &5.10&3.69&53.8\%&.105&4.88\\
+RBF network &4.69&3.36&66.7\%&.200&4.69\\\bottomrule
+\end{tabularx}
+\note{Errors are USD/bbl. The full models include the calendar spread. Two-sided Diebold--Mariano tests use squared-error loss and the Harvey--Leybourne--Newbold correction. A zero-change forecast supplies no directional call.}
+
+\begin{center}\includegraphics[width=\linewidth]{figures/forecast.pdf}\end{center}
+\note{Figure 1. Realized and predicted changes by target month. The full-feature RBF forecast varies by just \$0.19/bbl in standard deviation. The large swings in 2022 dominate the scale.}
+
+\newpage
+\sect{A forecast as it would have been made}
+Consider the forecast for January 2021, the first target month in the holdout. The last eligible December observation supplies the current held crack, the crude calendar spread and the month indicators. Training can use a target only after the month it describes has ended. The January change enters the score when its last trading session is complete. It cannot be used to fit the model that produced the January forecast. At the start of the next test year the process repeats with another year of completed outcomes. These annual refits let the model learn from the past while preserving the order in which the refinery would have received information.
+
+The project first chooses model settings on the 2018--2020 validation window. There the zero-change forecast has RMSE of about \$3.22/bbl, compared with \$3.25 for the best full-feature feed-forward network. There was little indication of a forecasting gain before the test window opened. Each neural-network specification averages ten fits to reduce sensitivity to starting weights or cluster centers. All ten fits use the same observations. Averaging stabilizes the fitted forecast but cannot increase the number of independent test outcomes.
+
+\textbf{What counts as an improvement?} Mean absolute error gives each dollar of error equal weight. Root mean squared error gives a large miss more influence. Directional accuracy asks whether the sign of the predicted change matches the realized sign. The full-feature RBF scores slightly better than the expanding mean on absolute error (3.36 versus 3.37), while the expanding mean scores better on RMSE (4.66 versus 4.69). Both call the direction correctly in 26 of 39 months. Because 26 realized changes were positive, a constant upward call achieves the same directional score. A benchmark comparison matters as much as the percentage itself.
+
+There are also two different statistical comparisons. To ask whether a model beats a random walk, we compare its squared error with the zero-change forecast's squared error \emph{in each of the same months}. To ask whether the calendar spread adds information, we compare the same model family fitted with and without that input. The full linear model has RMSE of 5.59, the linear model without the spread scores 5.11, and the random walk scores 4.82. The comparison against the random walk gives $p=.029$. The with-versus-without comparison gives $p=.024$. Both differences go against adding the spread, but they answer different questions.
+
+The test statistic uses the month-by-month loss differences and a small-sample adjustment for a one-step forecast. Thirty-nine observations leave limited precision, particularly when a few large misses dominate squared errors. The evidence supports keeping the production hedge independent of this particular forecast. A different horizon or an explicit forecast of margin volatility would pose a different empirical question.
+
+\newpage
+\sect{6. Interpretation and limits of the evidence}
+Removing the calendar spread lowers linear RMSE from 5.59 to 5.11 (paired $p=.024$) and neural-network RMSE from 5.10 to 4.88 ($p=.218$). The RBF scores 4.69 with either specification ($p=.730$). Its 66.7\% direction score matches a rule that calls every month an increase. The expanding mean has the lowest RMSE in the comparison. Its advantage over the random walk also falls short of statistical significance ($p=.130$). The spread's sample correlation with the following month's change moves from $-0.235$ in training to $+0.102$ in testing.
+
+\capline{Table 7. Forecast robustness, test RMSE in USD/bbl}
+\begin{tabularx}{\linewidth}{Xrrrr}\toprule
+Specification & Random walk & Linear & Feed-forward & RBF\\\midrule
+Main target, 13 features &4.82&5.59&5.10&4.69\\
+Held-level change as target &4.76&4.44&4.50&4.62\\
+Main target, 18 features &4.82&6.85&4.96&4.86\\\bottomrule
+\end{tabularx}
+
+The held-level target includes price jumps between delivery months. All three models then have lower RMSE than the zero forecast, with $p$-values from .315 to .649. Adding implied yield, a backwardation indicator and three release-lagged inventory gaps makes the linear forecast worse ($p=.022$ versus the random walk). With 39 test months and one major energy shock, the tests have limited power to distinguish small gains. They apply to this one-month horizon and this crack definition.
+
+On the November 23 snapshot the feed-forward network projects a \$1.73/bbl increase with the spread and \$0.92 without it. Linear forecasts are \$0.25 and \$0.34 respectively. Only five of the 208 historical held-crack observations exceed the January crack of \$37.82. The snapshot precedes month-end and follows a gap of more than two years in the historical futures panel. These are illustrations of model behavior under those inputs.
+
+\textbf{Implication for the risk manager.} Use the monthly production schedule to size the hedge, monitor the remaining local basis exposure, and price all three legs before deciding whether to roll. The futures strip offers a benchmark that can be quoted for each month. The historical record supports hedging the physical margin. It gives little support for changing that hedge in response to a one-month directional forecast.
+
+\newpage
+\sect{Sources and reproducibility}
+\textbf{Project materials.} Shah, A., Salvi, D., Das, A., and Qochiwa, M. (2026). \textit{Refinery Margin Hedging with Calendar and Crack Spreads}, initial proposal (November 9) and revised proposal (November 22). Qochiwa, M. (2026). \textit{Q3 Forecasting: Report Draft (Forecasting Analyst)}. The report integrates the forecasting draft with its saved model outputs. We use the published prediction files when rounded draft values differ.
+
+\textbf{Data.} U.S. Energy Information Administration, \href{https://www.eia.gov/dnav/pet/pet_pri_fut_s1_d.htm}{NYMEX futures}, \href{https://www.eia.gov/dnav/pet/pet_pri_spt_s1_d.htm}{spot prices}, and \href{https://www.eia.gov/petroleum/supply/weekly/}{Weekly Petroleum Status Report}. Board of Governors of the Federal Reserve System, \href{https://fred.stlouisfed.org/series/DGS3MO}{3-month Treasury constant maturity rate (DGS3MO)}, via FRED. Yahoo Finance, NYMEX dated-contract closes archived November 23, 2026. Market convention follows CME Group, \href{https://www.cmegroup.com/articles/whitepapers/an-introduction-to-crack-spreads.html}{An Introduction to Crack Spreads}.
+
+\textbf{Methods.} Working, H. (1949). The theory of price of storage. \textit{American Economic Review}, 39, 1254--1262. Ederington, L. H. (1979). The hedging performance of the new futures markets. \textit{Journal of Finance}, 34, 157--170. Haigh, M. S., and Holt, M. T. (2002). Crack spread hedging: accounting for time-varying volatility spillovers in the energy futures markets. \textit{Journal of Applied Econometrics}, 17, 269--289.
+
+Broomhead, D. S., and Lowe, D. (1988). Multivariable functional interpolation and adaptive networks. \textit{Complex Systems}, 2, 321--355. Diebold, F. X., and Mariano, R. S. (1995). Comparing predictive accuracy. \textit{Journal of Business \& Economic Statistics}, 13, 253--263. Harvey, D., Leybourne, S., and Newbold, P. (1997). Testing the equality of prediction mean squared errors. \textit{International Journal of Forecasting}, 13, 281--291.
+
+\textbf{Replication.} The \href{https://github.com/M720d/Calender-Crack-Spread}{project repository} contains the public data pipeline. The frozen input panels and Q3 predictions come from commit \texttt{cbbd7fc}. The accompanying project branch adds the hedge and carry calculations presented here. From the checkout, after installing \texttt{requirements.txt}, run
+\begin{verbatim}
+python -m src.reports.hedge_carry
+python -m src.models.run_q3
+python -m src.reports.forecast_exhibit
+streamlit run dashboard/app.py
+\end{verbatim}
+Hedge results, dated futures tickets, roll observations, and stresses are in \texttt{results/hedge\_carry/}. Forecast predictions and sensitivity tables are in \texttt{results/q3/}. The historical panels are sufficient for offline analysis. Refreshing upstream quotes changes the valuation exercise and must be dated separately.
+\end{document}

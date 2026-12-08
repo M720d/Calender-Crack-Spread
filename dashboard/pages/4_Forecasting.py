@@ -23,7 +23,9 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from src.models.forecast import RESULTS
+from src.models.forecast import RESULTS, load
+from src.models.hedge import RATIOS
+from src.transform.panels import PROCESSED
 from src.models.q3_live import forecast_for
 
 try:
@@ -39,7 +41,7 @@ NICE = {"random_walk": "Random walk",
         "linear_all": "Linear, with spread", "linear_no_cal": "Linear, no spread",
         "nn_all": "Neural net, with spread", "nn_no_cal": "Neural net, no spread",
         "rbf_all": "RBF net, with spread", "rbf_no_cal": "RBF net, no spread"}
-LIVE_DATE = "2026-11-23"
+LIVE_DATE = pd.read_parquet(PROCESSED / "monthly_live.parquet").index[0]
 
 
 # ----------------------------------------------------------------------------- loaders
@@ -63,8 +65,8 @@ def load_metrics() -> pd.DataFrame:
 
 
 @st.cache_data(show_spinner="Refitting the model...")
-def cached_forecast(date: str, model: str, use_spread: bool) -> dict:
-    return forecast_for(date, model=model, use_cal_spread=use_spread)
+def cached_forecast(date: str, model: str, use_spread: bool, ratio: str) -> dict:
+    return forecast_for(date, model=model, use_cal_spread=use_spread, ratio=ratio)
 
 
 try:
@@ -75,11 +77,10 @@ except FileNotFoundError:
 
 # ----------------------------------------------------------------------------- sidebar
 st.sidebar.header("Forecasting controls")
-valuation = st.sidebar.date_input("Valuation date", value=pd.Timestamp(LIVE_DATE).date(),
-                                  min_value=pd.Timestamp("2009-01-31").date(),
-                                  max_value=pd.Timestamp("2026-12-31").date(),
-                                  help="Past dates refit using only data available then and show what actually happened. "
-                                       "Dates after the data ends use the live curve.")
+valuation_dates = list(load().loc["2009":].index) + [LIVE_DATE]
+valuation = st.sidebar.selectbox("Forecast feature date", valuation_dates, index=len(valuation_dates)-1,
+                                 format_func=lambda d: d.strftime("%d %b %Y"))
+forecast_ratio = st.sidebar.selectbox("Yield ratio for forecast card", list(RATIOS))
 families = st.sidebar.multiselect("Models on the chart", ["Linear", "Neural net", "RBF net"],
                                   default=["Linear", "Neural net"])
 spread = st.sidebar.radio("Calendar spread feature (C1−C4)", ["With", "Without"], horizontal=True,
@@ -151,11 +152,13 @@ with right:
     st.caption("Removing the spread does not make forecasts worse; for the linear model it makes them better (p = 0.02).")
 
 # ----------------------------------------------------------------------------- forecast card
-st.subheader(f"Next-month forecast for {valuation}")
+st.subheader(f"Next-month {forecast_ratio} forecast for {valuation:%d %b %Y}")
+if forecast_ratio != "3:2:1":
+    st.caption("Exploratory refit for the selected yields. The validation metrics above apply to 3:2:1.")
 vdate = pd.Timestamp(valuation).strftime("%Y-%m-%d")
 rows = []
 for model, label in [("random_walk", "Random walk"), ("linear", "Linear"), ("nn", "Neural net"), ("rbf", "RBF net")]:
-    res = cached_forecast(vdate, model, use_spread)
+    res = cached_forecast(vdate, model, use_spread, forecast_ratio)
     rows.append((label, res))
 mode = rows[0][1]["mode"]
 cols = st.columns(len(rows))
